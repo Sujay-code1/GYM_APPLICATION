@@ -2,12 +2,12 @@
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
-import Token from "../models/Token.js";
+import { createRefreshToken, listActiveRefreshTokens, updateRefreshToken } from "../models/repository.js";
 
 const signJwt = (payload, secret, expiresIn) => jwt.sign(payload, secret, { expiresIn });
 
 export const generateAccessToken = (user) => {
-  return signJwt({ id: user._id, role: user.role }, process.env.JWT_SECRET, process.env.JWT_EXPIRES_IN || "15m");
+  return signJwt({ id: user.id ?? user._id, role: user.role }, process.env.JWT_SECRET, process.env.JWT_EXPIRES_IN || "15m");
 };
 
 // returns raw refresh token (string) for client and stores hashed token in DB under `token` field
@@ -15,25 +15,21 @@ export const generateRefreshToken = async ({ userId, ip }) => {
   const rawToken = crypto.randomBytes(64).toString("hex");
   const tokenHash = await bcrypt.hash(rawToken, 10);
   const expires = new Date(Date.now() + parseDuration(process.env.REFRESH_TOKEN_EXPIRES_IN || "30d"));
-  const dbToken = await Token.create({ token: tokenHash, user: userId, expires, createdByIp: ip });
+  const dbToken = await createRefreshToken({ token: tokenHash, userId, expires, createdByIp: ip });
   return { rawToken, dbToken };
 };
 
 export const rotateRefreshToken = async (oldRawToken, userId, ip) => {
   // If a userId is provided, try a targeted search first (faster).
-  const query = userId ? { user: userId, revoked: null } : { revoked: null };
-  const tokens = await Token.find(query).sort({ createdAt: -1 }).limit(200);
+  const tokens = await listActiveRefreshTokens(userId);
 
   for (const t of tokens) {
     const match = await bcrypt.compare(oldRawToken, t.token);
     if (match) {
       // revoke old
-      t.revoked = new Date();
-      t.revokedByIp = ip;
       // create new token for the same user
       const { rawToken: newRaw, dbToken } = await generateRefreshToken({ userId: t.user, ip });
-      t.replacedByToken = dbToken._id;
-      await t.save();
+      await updateRefreshToken(t.id, { revoked: new Date(), revokedByIp: ip, replacedByToken: dbToken.id });
       return { rawToken: newRaw, dbToken };
     }
   }
@@ -42,13 +38,11 @@ export const rotateRefreshToken = async (oldRawToken, userId, ip) => {
 };
 
 export const revokeRefreshToken = async (rawToken, ip) => {
-  const tokens = await Token.find({ revoked: null }).limit(100);
+  const tokens = await listActiveRefreshTokens();
   for (const t of tokens) {
     const match = await bcrypt.compare(rawToken, t.token);
     if (match) {
-      t.revoked = new Date();
-      t.revokedByIp = ip;
-      await t.save();
+      await updateRefreshToken(t.id, { revoked: new Date(), revokedByIp: ip, replacedByToken: null });
       return true;
     }
   }

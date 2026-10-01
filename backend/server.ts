@@ -1,5 +1,5 @@
 import express from "express";
-import mongoose from "mongoose";
+import { closeDB, connectDB } from "./config/db.js";
 import cors from "cors";
 import dotenv from "dotenv";
 import cookieParser from "cookie-parser";
@@ -13,6 +13,7 @@ import memberRoutes from "./routes/memberRoutes.js";
 import classRoutes from "./routes/classRoutes.js";
 import trainerRoutes from "./routes/trainerRoutes.js";
 import paymentRoutes from "./routes/paymentRoutes.js";
+import gymRoutes from "./routes/gymRoutes.js";
 
 // --- Configuration Setup ---
 // Fix for path resolution in ES modules
@@ -83,6 +84,7 @@ app.use("/api/members", memberRoutes);
 app.use("/api/classes", classRoutes);
 app.use("/api/trainers", trainerRoutes);
 app.use("/api/payments", paymentRoutes);
+app.use("/api/gyms", gymRoutes);
 
 // Health check endpoint
 app.get("/api/health", (req, res) => {
@@ -95,14 +97,12 @@ app.get("/api/health", (req, res) => {
 
 // --- Database Connection & Server Start ---
 const PORT = process.env.PORT || 3000;
-const MONGO_URI = process.env.MONGO_URI;
 
 // Start server with async initialization
 async function startServer() {
   try {
-    // Connect to MongoDB
-    await mongoose.connect(MONGO_URI);
-    console.log("✅ MongoDB connected successfully");
+    await connectDB();
+    console.log("PostgreSQL connected and schema initialized");
 
     // Redis support intentionally removed from project
     console.log('ℹ️ Redis support removed from the project; caching is disabled.');
@@ -116,7 +116,7 @@ async function startServer() {
       
         server.close(async () => {
         console.log('Server closed');
-        await mongoose.connection.close();
+        await closeDB();
         process.exit(0);
       });
       

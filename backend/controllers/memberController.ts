@@ -1,7 +1,4 @@
-import Member from "../models/Member.js";
-import User from "../models/User.js";
-// You will likely need bcrypt or similar for password hashing:
-// import bcrypt from 'bcryptjs'; 
+import { createRecord, deleteRecord, getRecord, listRecords, updateRecord } from "../models/repository.js";
 
 // === 1. CREATE MEMBER ===
 export const createMember = async (req, res, next) => {
@@ -15,13 +12,13 @@ export const createMember = async (req, res, next) => {
         }
 
         // Check if member with this email already exists
-        const existingMember = await Member.findOne({ email });
+        const existingMember = (await listRecords("members")).find((member) => member.email === email);
         if (existingMember) {
             return res.status(400).json({ message: "Member with this email already exists" });
         }
         
         // Create the Member entry
-        const member = await Member.create({
+        const member = await createRecord("members", {
             fullName,
             email,
             phone,
@@ -42,7 +39,7 @@ export const createMember = async (req, res, next) => {
 // === 2. LIST ALL MEMBERS ===
 export const listMembers = async (req, res, next) => {
     try {
-        const members = await Member.find();
+        const members = await listRecords("members");
         // Return plain array to match frontend expectations
         res.json(members);
     } catch (err) {
@@ -53,7 +50,7 @@ export const listMembers = async (req, res, next) => {
 // === 3. GET SINGLE MEMBER ===
 export const getMember = async (req, res, next) => {
     try {
-        const member = await Member.findById(req.params.id);
+        const member = await getRecord("members", req.params.id);
         if (!member) {
             return res.status(404).json({ message: "Member not found" });
         }
@@ -66,11 +63,7 @@ export const getMember = async (req, res, next) => {
 // === 4. UPDATE MEMBER ===
 export const updateMember = async (req, res, next) => {
     try {
-        const member = await Member.findByIdAndUpdate(
-            req.params.id, 
-            req.body, 
-            { new: true, runValidators: true }
-        );
+        const member = await updateRecord("members", req.params.id, req.body);
         
         if (!member) {
             return res.status(404).json({ message: "Member not found" });
@@ -85,8 +78,8 @@ export const updateMember = async (req, res, next) => {
 // === 5. DELETE MEMBER ===
 export const deleteMember = async (req, res, next) => {
     try {
-        const member = await Member.findByIdAndDelete(req.params.id);
-        if (!member) {
+        const deleted = await deleteRecord("members", req.params.id);
+        if (!deleted) {
             return res.status(404).json({ message: "Member not found" });
         }
         res.json({ 

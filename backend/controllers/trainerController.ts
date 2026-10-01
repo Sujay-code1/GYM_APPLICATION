@@ -1,8 +1,8 @@
-import Trainer from "../models/Trainer.js";
+import { createRecord, deleteRecord, getRecord, listRecords, updateRecord } from "../models/repository.js";
 
 export const createTrainer = async (req, res, next) => {
 	try {
-		const t = await Trainer.create(req.body);
+		const t = await createRecord("trainers", req.body);
 		res.status(201).json(t);
 	} catch (err) {
 		next(err);
@@ -11,7 +11,7 @@ export const createTrainer = async (req, res, next) => {
 
 export const listTrainers = async (req, res, next) => {
 	try {
-		const trainers = await Trainer.find().populate("user", "name email");
+		const trainers = await listRecords("trainers");
 		res.json(trainers);
 	} catch (err) {
 		next(err);
@@ -20,7 +20,7 @@ export const listTrainers = async (req, res, next) => {
 
 export const getTrainer = async (req, res, next) => {
 	try {
-		const t = await Trainer.findById(req.params.id).populate("user classes");
+		const t = await getRecord("trainers", req.params.id);
 		if (!t) return res.status(404).json({ message: "Trainer not found" });
 		res.json(t);
 	} catch (err) {
@@ -30,7 +30,7 @@ export const getTrainer = async (req, res, next) => {
 
 export const updateTrainer = async (req, res, next) => {
 	try {
-		const t = await Trainer.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+		const t = await updateRecord("trainers", req.params.id, req.body);
 		if (!t) return res.status(404).json({ message: "Trainer not found" });
 		res.json(t);
 	} catch (err) {
@@ -40,8 +40,8 @@ export const updateTrainer = async (req, res, next) => {
 
 export const deleteTrainer = async (req, res, next) => {
 	try {
-		const t = await Trainer.findByIdAndDelete(req.params.id);
-		if (!t) return res.status(404).json({ message: "Trainer not found" });
+		const deleted = await deleteRecord("trainers", req.params.id);
+		if (!deleted) return res.status(404).json({ message: "Trainer not found" });
 		res.json({ message: "Deleted" });
 	} catch (err) {
 		next(err);

@@ -1,18 +1,24 @@
 # Backend — Setup & Redis Notes
 
-This document explains how to run the backend locally.
+This document explains how to run the TypeScript backend locally.
 
 ## What this repo expects
 - Node.js >= 18
 - npm
-- MongoDB (Atlas or local)
+- PostgreSQL 14 or newer
 Note: Redis support has been removed from this project.
 
 ## Environment
 Copy `backend/.env.example` to `backend/.env` and fill values.
 Important variables:
-- `MONGO_URI` — MongoDB connection string
+- `DATABASE_URL` — PostgreSQL connection string
+- `JWT_SECRET` and `OTP_HASH_SECRET` — independent random secrets
+- SMTP settings — email verification and password reset OTP delivery
+- Twilio settings — mobile verification and password reset OTP delivery
 - `FRONTEND_URL` — frontend origin for CORS
+
+## Authentication
+Registration requires a mobile number in international E.164 format and sends separate six-digit codes to email and SMS. Both codes must be verified before login is enabled. Codes expire after 10 minutes, are stored as keyed hashes, allow at most five attempts, and can be resent once per minute per channel. Password reset requires both verified channels and revokes existing refresh tokens after a successful reset. Configure SMTP and Twilio credentials before using these flows; OTP values are never returned by the API.
 
 ## Install dependencies
 ```bash
@@ -20,7 +26,6 @@ cd backend
 npm install
 ```
 
-docker run -d -p 6379:6379 redis:7-alpine
 ## Running the server
 Start the backend locally after installing dependencies.
 
@@ -48,7 +53,5 @@ If the server fails with `ERR_MODULE_NOT_FOUND` for dependencies, run `npm insta
 - Check logs printed to console for connection errors.
 
 ## Production suggestions
-- Use a managed Redis (AWS ElastiCache, Redis Cloud) for high availability.
-- Keep `REDIS_DISABLED` false in production.
-Use secure secrets management in production for DB credentials.
+Use HTTPS, secure secrets management, a managed PostgreSQL service, and `COOKIE_SECURE=true` in production.
 

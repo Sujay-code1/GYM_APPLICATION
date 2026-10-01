@@ -1,17 +1,20 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { login } from '../../services/authService';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { login, resendVerification } from '../../services/authService';
 import { useTheme } from '../../hooks/useTheme';
 
 const LoginPage = () => {
   const { isDark } = useTheme();
   const navigate = useNavigate();
+  const location = useLocation();
   const [formData, setFormData] = useState({
     email: '',
     password: '',
   });
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [needsVerification, setNeedsVerification] = useState(false);
+  const [notice, setNotice] = useState(location.state?.message || '');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -27,16 +30,32 @@ const LoginPage = () => {
     e.preventDefault();
     setIsLoading(true);
     setError('');
+    setNeedsVerification(false);
 
     try {
       const response = await login(formData);
       
       if (response.accessToken) {
         localStorage.setItem('accessToken', response.accessToken);
-        navigate('/dashboard');
+        navigate(response.setupComplete ? '/dashboard' : '/setup', { replace: true });
       }
     } catch (err) {
       setError(err.message || 'Login failed. Please try again.');
+      if (err.code === 'CONTACT_VERIFICATION_REQUIRED') setNeedsVerification(true);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    setIsLoading(true);
+    setError('');
+    try {
+      const result = await resendVerification({ email: formData.email });
+      setNotice(result.message);
+      navigate('/verify-account', { state: { email: formData.email } });
+    } catch (err) {
+      setError(err.message || 'Unable to resend verification codes.');
     } finally {
       setIsLoading(false);
     }
@@ -65,9 +84,20 @@ const LoginPage = () => {
         <div className={`px-4 py-8 ${isDark ? 'bg-gray-900 border border-gray-800' : 'bg-white'} shadow sm:rounded-lg sm:px-10`}>
           <form className="space-y-6" onSubmit={handleSubmit}>
 
+            {notice && <div className="rounded border border-green-200 bg-green-50 p-3 text-sm text-green-700">{notice}</div>}
+
             {error && (
               <div className={`p-4 text-sm border rounded-md ${isDark ? 'text-red-400 border-red-900 bg-red-950' : 'text-red-600 border-red-200 bg-red-50'}`}>
                 {error}
+              </div>
+            )}
+
+            {needsVerification && (
+              <div className={`p-4 text-sm rounded ${isDark ? 'bg-blue-950 text-blue-200' : 'bg-blue-50 text-blue-800'}`}>
+                Verify both contact methods before signing in.{' '}
+                <button type="button" onClick={handleResendVerification} disabled={isLoading || !formData.email} className="font-semibold underline disabled:opacity-50">
+                  Send new codes
+                </button>
               </div>
             )}
 
@@ -119,9 +149,9 @@ const LoginPage = () => {
               </label>
 
               <div className="text-sm">
-                <a href="#" className="font-medium text-blue-600 hover:text-blue-500">
+                <Link to="/forgot-password" className="font-medium text-blue-600 hover:text-blue-500">
                   Forgot password?
-                </a>
+                </Link>
               </div>
             </div>
 

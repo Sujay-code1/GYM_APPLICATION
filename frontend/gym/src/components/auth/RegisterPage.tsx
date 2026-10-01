@@ -10,10 +10,10 @@ const RegisterPage = () => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
+    phone: '',
     password: '',
     confirmPassword: '',
     role: 'admin', // Fixed role for gym owners
-    gymName: '',
   });
 
   const [error, setError] = useState('');
@@ -33,8 +33,8 @@ const RegisterPage = () => {
       setError('Passwords do not match');
       return false;
     }
-    if (formData.password.length < 6) {
-      setError('Password must be at least 6 characters long');
+    if (formData.password.length < 12 || !/\d/.test(formData.password)) {
+      setError('Use at least 12 characters and include at least one number.');
       return false;
     }
     return true;
@@ -51,16 +51,11 @@ const RegisterPage = () => {
       const response = await register({
         name: formData.name,
         email: formData.email,
+        phone: formData.phone,
         password: formData.password,
-        role: formData.role,
       });
 
-      if (response.accessToken) {
-        localStorage.setItem('accessToken', response.accessToken);
-        navigate('/login', {
-          state: { message: 'Registration successful! Please sign in.' }
-        });
-      }
+      navigate('/verify-account', { state: { email: response.email || formData.email } });
 
     } catch (err) {
       setError(err.message || 'Registration failed');
@@ -129,6 +124,25 @@ const RegisterPage = () => {
               />
             </div>
 
+            <div>
+              <label htmlFor="phone" className={`block text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                Mobile number
+              </label>
+              <input
+                id="phone"
+                name="phone"
+                type="tel"
+                autoComplete="tel"
+                required
+                pattern="\+[1-9][0-9]{7,14}"
+                title="Use international format, for example +14155552671"
+                value={formData.phone}
+                onChange={handleChange}
+                placeholder="+14155552671"
+                className={`mt-1 block w-full px-3 py-2 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 ${isDark ? 'bg-gray-800 border-gray-700 text-gray-100 placeholder-gray-500' : 'border-gray-300 text-gray-900 placeholder-gray-400'} border`}
+              />
+            </div>
+
             <PasswordInput
               id="password"
               name="password"
@@ -146,22 +160,6 @@ const RegisterPage = () => {
               label="Confirm Password"
               autoComplete="new-password"
             />
-
-            <div>
-              <label htmlFor="gymName" className={`block text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
-                Gym Name
-              </label>
-              <input
-                id="gymName"
-                name="gymName"
-                type="text"
-                required
-                value={formData.gymName}
-                onChange={handleChange}
-                className={`block w-full px-3 py-2 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 ${isDark ? 'bg-gray-800 border-gray-700 text-gray-100 placeholder-gray-500' : 'border-gray-300 text-gray-900 placeholder-gray-400'} border`}
-                placeholder="Enter your gym's name"
-              />
-            </div>
 
             <button
               type="submit"

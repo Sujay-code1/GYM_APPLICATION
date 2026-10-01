@@ -51,6 +51,6 @@ export default defineConfig({
   // Performance: preload critical chunks
   server: {
     middlewareMode: false,
-    preTransformRequests: ['/src/main.jsx'],
+    preTransformRequests: ['/src/main.tsx'],
   },
 })

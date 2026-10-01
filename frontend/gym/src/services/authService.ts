@@ -12,7 +12,9 @@ async function handleResponse(response) {
   }
 
   if (!response.ok) {
-    throw new Error(data?.message || 'Something went wrong');
+    const error = new Error(data?.message || 'Something went wrong');
+    error.code = data?.code;
+    throw error;
   }
 
   return data;
@@ -87,6 +89,11 @@ export async function getCurrentUser() {
   return handleResponse(response);
 }
 
+export async function completeGymSetup(details) {
+  const response = await fetch(`${API_URL}/gyms/setup`, getRequestOptions('POST', details));
+  return handleResponse(response);
+}
+
 // Add interceptor for token refresh
 export async function fetchWithRefresh(url, options = {}) {
   try {
@@ -105,4 +112,26 @@ export async function fetchWithRefresh(url, options = {}) {
     }
     throw error;
   }
+}
+
+export async function verifyAccount(details) {
+  const response = await fetch(`${API_URL}/auth/verify-account`, getRequestOptions('POST', details));
+  const data = await handleResponse(response);
+  if (data.accessToken) localStorage.setItem('accessToken', data.accessToken);
+  return data;
+}
+
+export async function resendVerification(details) {
+  const response = await fetch(`${API_URL}/auth/verification/resend`, getRequestOptions('POST', details));
+  return handleResponse(response);
+}
+
+export async function forgotPassword(details) {
+  const response = await fetch(`${API_URL}/auth/password/forgot`, getRequestOptions('POST', details));
+  return handleResponse(response);
+}
+
+export async function resetPassword(details) {
+  const response = await fetch(`${API_URL}/auth/password/reset`, getRequestOptions('POST', details));
+  return handleResponse(response);
 }

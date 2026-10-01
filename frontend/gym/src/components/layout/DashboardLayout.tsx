@@ -10,6 +10,7 @@ import { useTheme } from "../../hooks/useTheme";
 
 function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [isCheckingUser, setIsCheckingUser] = useState(true);
   const { isDark } = useTheme();
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -17,16 +18,23 @@ function DashboardLayout() {
 
   // Load current user on mount
   useEffect(() => {
+    let isActive = true;
     const loadUser = async () => {
       try {
         const userData = await getCurrentUser();
+        if (!isActive) return;
         dispatch(setUser(userData));
+        if (!userData.setupComplete) navigate('/setup', { replace: true });
       } catch (error) {
         console.error('Failed to load user:', error);
+        if (isActive && !localStorage.getItem('accessToken')) navigate('/login', { replace: true });
+      } finally {
+        if (isActive) setIsCheckingUser(false);
       }
     };
     loadUser();
-  }, [dispatch]);
+    return () => { isActive = false; };
+  }, [dispatch, navigate]);
 
   const handleLogout = async () => {
     try {
@@ -39,6 +47,10 @@ function DashboardLayout() {
       navigate('/');
     }
   };
+
+  if (isCheckingUser) {
+    return <div className="flex min-h-screen items-center justify-center text-sm text-gray-600">Loading your workspace...</div>;
+  }
 
   return (
     <div>

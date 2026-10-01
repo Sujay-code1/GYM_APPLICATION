@@ -1,6 +1,6 @@
 // /middleware/auth.js
 import jwt from "jsonwebtoken";
-import User from "../models/User.js";
+import { findUserById } from "../models/repository.js";
 
 export const protect = async (req, res, next) => {
   let token;
@@ -14,7 +14,7 @@ export const protect = async (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(decoded.id).select("-password");
+    const user = await findUserById(decoded.id);
     if (!user) return res.status(401).json({ message: "User not found" });
     req.user = user;
     next();

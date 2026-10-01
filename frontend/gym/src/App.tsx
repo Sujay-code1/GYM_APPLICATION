@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import React, { lazy, Suspense } from "react";
 import "./App.css";
 import { Toaster } from "react-hot-toast";
@@ -8,10 +8,13 @@ import { ThemeProvider } from "./context/ThemeContext";
 const LandingPage = lazy(() => import("./components/LandingPage"));
 const LoginPage = lazy(() => import("./components/auth/LoginPage"));
 const RegisterPage = lazy(() => import("./components/auth/RegisterPage"));
-const DashboardLayout = lazy(() => import("./components/layout/DashboardLayout.jsx"));
+const AccountVerification = lazy(() => import("./components/auth/AccountVerification"));
+const ForgotPassword = lazy(() => import("./components/auth/ForgotPassword"));
+const GymSetupPage = lazy(() => import("./components/setup/GymSetupPage"));
+const DashboardLayout = lazy(() => import("./components/layout/DashboardLayout"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
-const Members = lazy(() => import("./pages/Members.jsx"));
-const Trainers = lazy(() => import("./pages/Trainers.jsx"));
+const Members = lazy(() => import("./pages/Members"));
+const Trainers = lazy(() => import("./pages/Trainers"));
 
 
 // Loading fallback component
@@ -33,8 +36,12 @@ function App() {
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={<LandingPage />} />
+            <Route path="/demo" element={<Navigate to="/register" replace />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/verify-account" element={<AccountVerification />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/setup" element={<GymSetupPage />} />
 
             {/* Protected Pages with Layout */}
             <Route element={<DashboardLayout />}>

@@ -1,7 +1,17 @@
 // /routes/authRoutes.js
 import express from "express";
 import cookieParser from "cookie-parser";
-import { register, login, refresh, logout, me } from "../controllers/authController.js";
+import {
+	forgotPassword,
+	login,
+	logout,
+	me,
+	refresh,
+	register,
+	resendVerification,
+	resetPassword,
+	verifyAccount,
+} from "../controllers/authController.js";
 import { protect } from "../middleware/auth.js";
 
 const router = express.Router();
@@ -10,7 +20,11 @@ const router = express.Router();
 router.use(cookieParser());
 
 router.post("/register", register);
+router.post("/verify-account", verifyAccount);
+router.post("/verification/resend", resendVerification);
 router.post("/login", login);
+router.post("/password/forgot", forgotPassword);
+router.post("/password/reset", resetPassword);
 router.post("/refresh", refresh); // client may send cookie or body { refreshToken }
 router.post("/logout", logout);
 router.get("/me", protect, me);
